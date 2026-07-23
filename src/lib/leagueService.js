@@ -46,7 +46,19 @@ export async function ensurePublicLeaguesExist(scenarioId) {
   if (!scenarioId) return;
   const snap = await getDocs(query(collection(db, "leagues"),
     where("type", "==", "public"), where("status", "in", ["filling", "reviewing"])));
-  const existing = snap.docs.map(d => d.data());
+  const existing = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+  // Sweep first: a league's countdown only advances while someone's browser
+  // has it open (that's what actually calls advanceFillingLeague). If a
+  // "filling" league's timer ran out with nobody watching, it just freezes
+  // at 0:00 forever — and worse, it still counts toward "already have
+  // enough of this template," silently blocking a fresh replacement from
+  // ever spawning. Nudging every stale one forward here, on every lobby
+  // load, means the lobby heals itself regardless of who's watching.
+  await Promise.all(existing
+    .filter(l => l.status === "filling" && Date.now() >= (l.draftAt || 0))
+    .map(l => advanceFillingLeague(l.id)));
+
   for (const t of PUBLIC_TEMPLATES) {
     const have = existing.filter(l => l.template === t.key).length;
     for (let i = have; i < t.keepOpen; i++) {
