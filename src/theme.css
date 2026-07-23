@@ -1,0 +1,128 @@
+/* SECOND SEASON — broadcast-scoreboard identity
+   Midnight stadium navy, chalk lines, scoreboard amber for live numbers.
+   Display: Barlow Condensed (jersey/chyron energy)
+   Body: Inter · Numbers: IBM Plex Mono (scoreboard digits) */
+
+:root {
+  --field: #0D1322;          /* page background — stadium at night */
+  --booth: #151D31;          /* cards / panels */
+  --booth-2: #1C2640;        /* raised panels, hovers */
+  --chalk: #EDF0F7;          /* primary text */
+  --chalk-dim: #9AA4BC;      /* secondary text */
+  --line: #2A3554;           /* hairlines */
+  --amber: #FFB454;          /* live scores, timers, primary action */
+  --amber-deep: #E09428;
+  --turf: #47C08A;           /* wins, positive deltas */
+  --flag: #E4544B;           /* losses, destructive */
+  --radius: 10px;
+  --font-display: "Barlow Condensed", sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-digits: "IBM Plex Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--field); color: var(--chalk);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+}
+h1, h2, h3, .display {
+  font-family: var(--font-display); text-transform: uppercase;
+  letter-spacing: 0.03em; margin: 0 0 0.5rem;
+}
+h1 { font-size: 2.2rem; font-weight: 700; }
+h2 { font-size: 1.5rem; font-weight: 600; }
+h3 { font-size: 1.15rem; font-weight: 600; color: var(--chalk-dim); }
+.digits { font-family: var(--font-digits); font-variant-numeric: tabular-nums; }
+
+a { color: var(--amber); text-decoration: none; }
+.page { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1rem 4rem; }
+
+.card {
+  background: var(--booth); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 1rem; margin-bottom: 1rem;
+}
+.card.raised { background: var(--booth-2); }
+
+button, .btn {
+  font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.05em;
+  font-size: 0.95rem; font-weight: 600; cursor: pointer;
+  background: var(--amber); color: #201400; border: none;
+  border-radius: 8px; padding: 0.55rem 1.1rem;
+}
+button:hover { background: var(--amber-deep); }
+button.ghost { background: transparent; color: var(--chalk); border: 1px solid var(--line); }
+button.ghost:hover { background: var(--booth-2); }
+button.danger { background: var(--flag); color: #fff; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--amber); outline-offset: 2px;
+}
+
+input, select, textarea {
+  background: var(--field); color: var(--chalk); border: 1px solid var(--line);
+  border-radius: 8px; padding: 0.5rem 0.7rem; font-family: var(--font-body);
+  font-size: 0.95rem; width: 100%;
+}
+label { display: block; font-size: 0.8rem; color: var(--chalk-dim); margin: 0.6rem 0 0.25rem; text-transform: uppercase; letter-spacing: 0.06em; }
+
+table { width: 100%; border-collapse: collapse; }
+th { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.8rem; color: var(--chalk-dim); text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); }
+td { padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--line); }
+tr:hover td { background: var(--booth-2); }
+
+/* Chyron: the horizontal live strip used for timers/wave status */
+.chyron {
+  display: flex; align-items: center; gap: 0.75rem;
+  background: linear-gradient(90deg, var(--booth-2), var(--booth));
+  border: 1px solid var(--line); border-left: 4px solid var(--amber);
+  border-radius: var(--radius); padding: 0.6rem 1rem; margin-bottom: 1rem;
+}
+.chyron .digits { color: var(--amber); font-size: 1.3rem; font-weight: 600; }
+
+/* Position pill + squares board */
+.pos-pill {
+  display: inline-block; font-family: var(--font-display); font-weight: 700;
+  font-size: 0.75rem; letter-spacing: 0.05em; color: #fff;
+  border-radius: 4px; padding: 0.1rem 0.4rem;
+}
+.squares-grid { display: grid; gap: 4px; }
+.square {
+  border-radius: 6px; padding: 0.35rem 0.4rem; min-height: 52px;
+  font-size: 0.72rem; line-height: 1.25; color: #fff; overflow: hidden;
+}
+.square .sq-name { font-weight: 600; display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.square .sq-meta { opacity: 0.85; }
+.square.empty { background: var(--booth); border: 1px dashed var(--line); color: var(--chalk-dim); }
+
+/* Score wave burst animation */
+@keyframes burst-pop { 0% { transform: translateY(6px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.burst { animation: burst-pop 0.35s ease-out; color: var(--turf); }
+@media (prefers-reduced-motion: reduce) { .burst { animation: none; } }
+
+.tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--line); margin-bottom: 1rem; flex-wrap: wrap; }
+.tabs button {
+  background: none; color: var(--chalk-dim); border: none; border-bottom: 3px solid transparent;
+  border-radius: 0; padding: 0.5rem 0.9rem;
+}
+.tabs button.active { color: var(--amber); border-bottom-color: var(--amber); }
+.tabs button:hover { color: var(--chalk); background: none; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+@media (max-width: 720px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(5, 8, 16, 0.75);
+  display: flex; align-items: center; justify-content: center; z-index: 50; padding: 1rem;
+}
+.modal { background: var(--booth); border: 1px solid var(--line); border-radius: var(--radius); max-width: 560px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 1.25rem; }
+
+.nav {
+  display: flex; align-items: center; gap: 1rem; padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--line); background: var(--booth);
+  position: sticky; top: 0; z-index: 40; flex-wrap: wrap;
+}
+.nav .brand { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--chalk); }
+.nav .brand span { color: var(--amber); }
+.muted { color: var(--chalk-dim); font-size: 0.85rem; }
+.tag { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; background: var(--booth-2); border: 1px solid var(--line); border-radius: 4px; padding: 0.1rem 0.45rem; color: var(--chalk-dim); }

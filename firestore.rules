@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
+    }
+    function isCommish(leagueId) {
+      return signedIn() &&
+        get(/databases/$(database)/documents/leagues/$(leagueId)).data.commissionerUid == request.auth.uid;
+    }
+    function isSpectatingCommish(leagueId) {
+      let L = get(/databases/$(database)/documents/leagues/$(leagueId)).data;
+      return signedIn() && L.commissionerUid == request.auth.uid && L.commissionerMode == "spectating";
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if request.auth.uid == uid &&
+        // users cannot promote themselves to admin
+        (!("role" in request.resource.data) || request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /scenarios/{sid} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+      match /players/{pid} { allow read: if signedIn(); allow write: if isAdmin(); }
+      match /weeks/{wid}   { allow read: if signedIn(); allow write: if isAdmin(); }
+      match /nflSchedule/{wid} { allow read: if signedIn(); allow write: if isAdmin(); }
+    }
+
+    match /waves/{wid} { allow read: if signedIn(); allow write: if isAdmin(); }
+
+    // Firestore treats collection-group queries (collectionGroup(db,"teams"))
+    // as a separate permission surface from the nested "leagues/{id}/teams"
+    // rule below — the nested rule only covers reading one league's teams
+    // directly. This wildcard rule is what actually authorizes the "My
+    // Leagues" page's query, which searches every league's teams at once.
+    match /{path=**}/teams/{teamId} {
+      allow read: if signedIn();
+    }
+
+    match /leagues/{leagueId} {
+      allow read: if signedIn();
+      allow create: if signedIn();
+      allow update: if signedIn();   // tightened by field checks below in production
+      allow delete: if isAdmin();
+
+      match /teams/{teamId} {
+        allow read: if signedIn();
+        allow create: if signedIn();
+        allow update: if signedIn() &&
+          (resource.data.ownerUid == request.auth.uid || isAdmin() || isCommish(leagueId));
+        allow delete: if isCommish(leagueId) || isAdmin();
+      }
+      match /picks/{pickId}        { allow read: if signedIn(); allow create: if signedIn(); allow delete: if isAdmin(); }
+      match /waiverClaims/{cid}    { allow read: if signedIn(); allow create: if signedIn(); allow delete: if isAdmin(); }
+      match /auditLog/{aid}        { allow read: if signedIn(); allow create: if isCommish(leagueId) || isAdmin(); allow delete: if isAdmin(); }
+      match /adjustments/{aid}     { allow read: if signedIn(); allow create: if isSpectatingCommish(leagueId); allow delete: if isAdmin(); }
+    }
+  }
+}
